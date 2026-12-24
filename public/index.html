@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visual FFmpeg</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-play" viewBox="0 0 20 20"><path d="M5 3l12 7-12 7z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 20 20"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 20 20"><path d="M14 4v12l-8-6zM4 4h2v12H4z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 20 20"><path d="M6 4v12l8-6zM14 4h2v12h-2z"/></symbol>
+</svg>
+
+<header class="top">
+  <h1><img src="/icon.svg" alt="" width="24" height="24">Visual FFmpeg</h1>
+  <p id="address" class="address"></p>
+</header>
+
+<main id="library">
+  <section class="drop" id="drop">
+    <h2>Choose a video to work on</h2>
+    <p>Drop files here, or pick them from this device. They are copied to the computer running Visual FFmpeg.</p>
+    <label class="button primary">Upload video<input type="file" id="upload" multiple hidden accept="video/*,audio/*,.mkv,.mov,.ts,.m2ts,.mts,.avi,.wmv,.flv,.vob,.mxf"></label>
+    <div id="uploads" aria-live="polite"></div>
+  </section>
+  <section>
+    <div class="row between"><h2>Library</h2><button type="button" id="refresh">Refresh</button></div>
+    <ul id="files" class="list"></ul>
+  </section>
+</main>
+
+<main id="editor" hidden>
+  <div class="work">
+    <div class="row between filebar">
+      <div class="filename"><strong id="fileName"></strong><span id="fileInfo"></span></div>
+      <button type="button" id="close">Choose another file</button>
+    </div>
+
+    <div class="stagewrap">
+      <div class="stage" id="stage">
+        <video id="video" playsinline preload="auto"></video>
+        <img id="still" alt="" hidden>
+        <div id="overlay" class="overlay"></div>
+        <p id="stageNote" class="stagenote" hidden></p>
+      </div>
+    </div>
+
+    <div class="transport">
+      <button type="button" class="icon" id="prevFrame" aria-label="Back one frame"><svg><use href="#i-back"/></svg></button>
+      <button type="button" class="icon big" id="play" aria-label="Play"><svg><use href="#i-play"/></svg></button>
+      <button type="button" class="icon" id="nextFrame" aria-label="Forward one frame"><svg><use href="#i-next"/></svg></button>
+      <output id="clock" class="clock">00:00:00.000</output>
+      <button type="button" id="playSelection">Play selection</button>
+      <label class="volume">Volume <input type="range" id="volume" min="0" max="1" step="0.05" value="1"></label>
+    </div>
+
+    <div class="timeline" id="timeline">
+      <div class="strip" id="strip"></div>
+      <canvas id="cueTrack" class="cuetrack" height="10"></canvas>
+      <div class="cut" id="cutStart"></div>
+      <div class="cut" id="cutEnd"></div>
+      <div class="playhead" id="playhead"></div>
+      <div class="handle start" id="handleStart" role="slider" tabindex="0" aria-label="Start of trim"></div>
+      <div class="handle end" id="handleEnd" role="slider" tabindex="0" aria-label="End of trim"></div>
+    </div>
+
+    <div class="trim">
+      <div class="field"><label for="start">Start</label><input id="start" class="time" autocomplete="off" spellcheck="false"><button type="button" id="setStart">Set to playhead</button></div>
+      <div class="field"><label for="end">End</label><input id="end" class="time" autocomplete="off" spellcheck="false"><button type="button" id="setEnd">Set to playhead</button></div>
+      <div class="field"><label for="length">Length</label><input id="length" class="time" autocomplete="off" spellcheck="false"><button type="button" id="resetTrim">Use whole video</button></div>
+    </div>
+    <p class="hint keys">Keys: Space plays, <kbd>←</kbd> <kbd>→</kbd> step one frame, with Shift one second, <kbd>I</kbd> sets the start, <kbd>O</kbd> sets the end.</p>
+  </div>
+
+  <aside class="side">
+    <section id="captionPanel">
+      <h2>Captions</h2>
+      <div class="row between">
+        <span id="srtName" class="grow">No caption file attached</span>
+        <label class="button" id="srtLabel"><span>Attach SRT</span><input type="file" id="srt" hidden accept=".srt,.vtt,text/plain"></label>
+        <button type="button" id="srtRemove" hidden>Remove</button>
+      </div>
+      <p id="srtNote" class="hint" hidden></p>
+      <div id="captionControls" hidden>
+        <fieldset class="choice">
+          <legend>Add them as</legend>
+          <label><input type="radio" name="mode" value="burn" checked> Part of the picture</label>
+          <label><input type="radio" name="mode" value="track"> A track viewers can turn off</label>
+        </fieldset>
+        <p id="modeNote" class="hint"></p>
+
+        <h3>Style</h3>
+        <div class="chips" id="presets"></div>
+        <div class="grid">
+          <label for="font">Font</label><select id="font"></select>
+          <label for="size">Size</label><span class="slide"><input type="range" id="size" min="20" max="160"><output></output></span>
+          <span class="lbl">Weight</span><span class="row"><label><input type="checkbox" id="bold"> Bold</label><label><input type="checkbox" id="italic"> Italic</label></span>
+          <label for="color">Text colour</label><input type="color" id="color">
+          <label for="spacing">Letter spacing</label><span class="slide"><input type="range" id="spacing" min="-3" max="20" step="0.5"><output></output></span>
+          <label for="box">Background</label><span class="row"><input type="checkbox" id="box"><input type="color" id="boxColor" aria-label="Background colour"></span>
+          <label for="boxOpacity" class="onlybox">Opacity</label><span class="slide onlybox"><input type="range" id="boxOpacity" min="0" max="100"><output></output></span>
+          <label for="outline" class="nobox">Outline</label><span class="slide nobox"><input type="range" id="outline" min="0" max="12" step="0.5"><output></output><input type="color" id="outlineColor" aria-label="Outline colour"></span>
+          <label for="shadow" class="nobox">Shadow</label><span class="slide nobox"><input type="range" id="shadow" min="0" max="12" step="0.5"><output></output></span>
+          <span class="lbl">Position</span><div class="positions" id="align" role="radiogroup" aria-label="Position"></div>
+          <label for="margin">Edge distance</label><span class="slide"><input type="range" id="margin" min="0" max="400" step="5"><output></output></span>
+        </div>
+
+        <h3>Timing</h3>
+        <div class="row"><label for="offset">Delay captions by</label><input type="number" id="offset" step="0.1" value="0"> seconds</div>
+        <p class="hint">Use a negative number to show them earlier.</p>
+        <details><summary>Show all captions</summary><ol id="cues" class="cues"></ol></details>
+      </div>
+    </section>
+
+    <section>
+      <h2>Export</h2>
+      <div class="grid">
+        <label for="format">Format</label><select id="format"></select>
+        <label for="codec" class="forvideo">Video</label><select id="codec" class="forvideo"></select>
+        <label for="quality" class="forencode">Quality</label>
+        <select id="quality" class="forencode"><option value="high">High, larger file</option><option value="balanced" selected>Balanced</option><option value="small">Small file</option></select>
+        <label for="height" class="forvideo">Size</label><select id="height" class="forvideo"></select>
+        <label for="name">File name</label><span class="row name"><input id="name" autocomplete="off" spellcheck="false"><span id="ext"></span></span>
+      </div>
+      <p id="codecNote" class="hint" hidden></p>
+      <label class="check" id="gpuRow"><input type="checkbox" id="gpu" checked> Use the graphics card (faster, slightly larger files)</label>
+      <label class="check" id="keepRow"><input type="checkbox" id="keep" checked> <span>Keep the subtitle tracks already in this file</span></label>
+      <button type="button" class="primary wide" id="export">Export</button>
+      <p id="exportError" class="error" role="alert" hidden></p>
+    </section>
+  </aside>
+</main>
+
+<section id="exports" class="exports">
+  <h2>Exports</h2>
+  <ul id="exportList" class="list"></ul>
+</section>
+
+<script src="/app.js"></script>
+</body>
+</html>

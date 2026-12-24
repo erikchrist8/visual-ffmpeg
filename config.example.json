@@ -1,0 +1,7 @@
+{
+  "port": 8090,
+  "mediaFolders": ["D:\\Videos"],
+  "password": "",
+  "dataDir": "data",
+  "ffmpegDir": ""
+}
